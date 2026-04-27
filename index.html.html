@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Insights Widget</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:           #F7F8FC;
+  --surface:      #FFFFFF;
+  --border:       #E4E7F0;
+  --text:         #111827;
+  --text-2:       #6B7280;
+  --text-3:       #9CA3AF;
+  --green:        #166534;
+  --green-bg:     #DCFCE7;
+  --green-border: #86EFAC;
+  --yellow:       #92400E;
+  --yellow-bg:    #FEF3C7;
+  --yellow-border:#FCD34D;
+  --red:          #991B1B;
+  --red-bg:       #FEE2E2;
+  --red-border:   #FCA5A5;
+  --blue:         #1E40AF;
+  --blue-bg:      #DBEAFE;
+  --blue-border:  #93C5FD;
+  --accent:       #4F46E5;
+  --radius:       12px;
+  --radius-sm:    8px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.55;
+  padding: 16px;
+  min-height: 100vh;
+}
+
+/* ── HEADER ── */
+.widget-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.widget-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.2px;
+}
+
+.spark {
+  width: 20px; height: 20px;
+  background: linear-gradient(135deg, #FDE68A, #F59E0B);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ctrl-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 5px 10px;
+}
+
+.ctrl-group label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.ctrl-group input {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  min-width: 0;
+}
+
+.ctrl-group input.wide { width: 190px; }
+.ctrl-group input.narrow { width: 70px; }
+
+input[type="date"] {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 5px 10px;
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+  cursor: pointer;
+}
+input[type="date"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,70,229,0.08); }
+
+.btn-run {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 6px 14px;
+  cursor: pointer;
+  letter-spacing: 0.01em;
+  transition: background 0.15s, opacity 0.15s;
+  white-space: nowrap;
+}
+.btn-run:hover { background: #4338CA; }
+.btn-run:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ── CARDS GRID ── */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 700px) { .cards { grid-template-columns: 1fr; } }
+@media (max-width: 960px) and (min-width: 701px) { .cards { grid-template-columns: 1fr 1fr; } }
+
+.icard {
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: box-shadow 0.18s;
+  animation: fadeUp 0.35s ease both;
+}
+
+.icard:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.07); }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.icard:nth-child(2) { animation-delay: 0.07s; }
+.icard:nth-child(3) { animation-delay: 0.14s; }
+
+.icard.c-summary  { border-top: 3px solid var(--blue-border); }
+.icard.c-excel    { border-top: 3px solid var(--green-border); }
+.icard.c-watch    { border-top: 3px solid var(--yellow-border); }
+.icard.c-crit     { border-top: 3px solid var(--red-border); }
+
+/* icon pill */
+.card-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.icon-pill {
+  width: 26px; height: 26px;
+  border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.c-summary .icon-pill  { background: var(--blue-bg); }
+.c-excel   .icon-pill  { background: var(--green-bg); }
+.c-watch   .icon-pill  { background: var(--yellow-bg); }
+.c-crit    .icon-pill  { background: var(--red-bg); }
+
+.card-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.c-summary .card-label  { color: var(--blue); }
+.c-excel   .card-label  { color: var(--green); }
+.c-watch   .card-label  { color: var(--yellow); }
+.c-crit    .card-label  { color: var(--red); }
+
+/* tags */
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tag {
+  font-size: 10px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid;
+  white-space: nowrap;
+}
+.tag-g { background: var(--green-bg);  color: var(--green);  border-color: var(--green-border); }
+.tag-y { background: var(--yellow-bg); color: var(--yellow); border-color: var(--yellow-border); }
+.tag-r { background: var(--red-bg);    color: var(--red);    border-color: var(--red-border); }
+.tag-b { background: var(--blue-bg);   color: var(--blue);   border-color: var(--blue-border); }
+
+/* headline + body */
+.card-headline {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.4;
+  letter-spacing: -0.1px;
+}
+
+.card-body {
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.65;
+}
+
+/* divider */
+.card-divider {
+  height: 1px;
+  background: var(--border);
+}
+
+/* ── STATES ── */
+.state-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 32px 20px;
+  text-align: center;
+  color: var(--text-3);
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.state-icon { font-size: 24px; }
+.state-title { font-weight: 500; color: var(--text-2); font-size: 13px; }
+.state-sub { font-size: 11px; color: var(--text-3); }
+
+/* loading */
+.loading-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px 20px;
+  color: var(--text-2);
+  font-size: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.pulse-dots { display: flex; gap: 5px; }
+.pulse-dots span {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 1.3s ease-in-out infinite;
+}
+.pulse-dots span:nth-child(2) { animation-delay: 0.15s; }
+.pulse-dots span:nth-child(3) { animation-delay: 0.30s; }
+@keyframes pulse { 0%,80%,100%{opacity:.15;transform:scale(0.8)} 40%{opacity:1;transform:scale(1)} }
+
+/* footer */
+.widget-footer {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.footer-ts {
+  font-size: 10px;
+  color: var(--text-3);
+  font-family: 'DM Mono', monospace;
+}
+
+.footer-err {
+  font-size: 10px;
+  color: var(--red);
+}
+
+/* error card */
+.err-card {
+  background: var(--red-bg);
+  border: 1px solid var(--red-border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  font-size: 12px;
+  color: var(--red);
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="widget-header">
+  <div class="widget-title">
+    <div class="spark">✦</div>
+    AI Insights & Recommendations
+  </div>
+
+  <div class="controls">
+    <div class="ctrl-group">
+      <label>Sheet ID</label>
+      <input class="wide" type="text" id="sheetId" value="1gwI-PFy9Syat8qd_xGG_gulR0FkEmL6PFYft1r8lY6c" placeholder="Google Sheet ID"/>
+    </div>
+    <div class="ctrl-group">
+      <label>Tab</label>
+      <input class="narrow" type="text" id="sheetTab" value="data analysis" placeholder="Sheet1"/>
+    </div>
+    <input type="date" id="datePicker"/>
+    <button class="btn-run" id="runBtn" onclick="run()">Generate</button>
+  </div>
+</div>
+
+<!-- CONTENT AREA -->
+<div id="content">
+  <div class="state-box">
+    <div class="state-icon">✦</div>
+    <div class="state-title">Select a date to generate insights</div>
+    <div class="state-sub">Reads your Google Sheet and auto-generates AI recommendations</div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="widget-footer">
+  <span class="footer-ts" id="footerTs"></span>
+  <span class="footer-err" id="footerErr"></span>
+</div>
+
+<script>
+// ── COLUMN MAP — exact headers from Google Sheet ──
+const COL = {
+  date:        "Date",
+  project:     "Project",
+  roas:        "ROAS",
+  cpmToday:    "CPM",
+  cpm30:       "Last 30 Days Average CPM",
+  convToday:   "Conversion",
+  conv30:      "Last 30 Days Average Conversion",
+  adsSpent:    "Ads Spent",
+  dailyBudget: "Daily Average Ads budget",
+};
+
+// ── SCORING ──
+const roasScore  = v        => v >= 4 ? 3 : v >= 2 ? 2 : 1;
+const cpmScore   = (t, a)   => t <= a ? 2 : 1;
+const convScore  = (t, a)   => t >= a ? 2 : 1;
+const adsScore   = (s, b)   => s <= b ? 2 : 1;
+const totalScore = p => roasScore(p.roas) + cpmScore(p.cpmT, p.cpm30) + convScore(p.convT, p.conv30) + adsScore(p.spent, p.budget);
+const perf       = t  => t >= 8 ? "Excellence" : t >= 6 ? "Watchlist" : "Critical";
+
+// ── INIT ──
+window.addEventListener('DOMContentLoaded', () => {
+  const d = new Date();
+  document.getElementById('datePicker').value =
+    `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+});
+
+document.getElementById('datePicker').addEventListener('change', () => run());
+
+// ── MAIN ──
+async function run() {
+  const sheetId = document.getElementById('sheetId').value.trim();
+  const tab     = document.getElementById('sheetTab').value.trim() || 'Sheet1';
+  const dateVal = document.getElementById('datePicker').value;
+  const apiKey  = 'AIzaSyCSG8twlGDDVtpKMrc2bBytlagaWsJbpx8';
+
+  if (!sheetId || !dateVal) return;
+
+  document.getElementById('runBtn').disabled = true;
+  document.getElementById('footerErr').textContent = '';
+  setContent(`
+    <div class="loading-row">
+      <div class="pulse-dots"><span></span><span></span><span></span></div>
+      Fetching data from Google Sheets…
+    </div>`);
+
+  try {
+    // 1. Fetch sheet
+    const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${encodeURIComponent(tab)}?key=${apiKey}`;
+    const res  = await fetch(url);
+    const data = await res.json();
+
+    if (data.error) throw new Error(data.error.message);
+
+    const rows    = data.values || [];
+    if (rows.length < 2) throw new Error("Sheet appears to be empty.");
+
+    const headers = rows[0].map(h => h.trim().toLowerCase());
+    const idx     = k => headers.findIndex(h => h === (COL[k]||'').toLowerCase());
+
+    const iDate   = idx('date');
+    const iProj   = idx('project');
+    const iRoas   = idx('roas');
+    const iCpmT   = idx('cpmToday');
+    const iCpm30  = idx('cpm30');
+    const iConvT  = idx('convToday');
+    const iConv30 = idx('conv30');
+    const iSpent  = idx('adsSpent');
+    const iBudget = idx('dailyBudget');
+
+    // 2. Filter by selected date
+    const matched = rows.slice(1).filter(r => normalizeDate((r[iDate]||'').trim()) === dateVal);
+
+    if (!matched.length) {
+      const samples = [...new Set(rows.slice(1,5).map(r => (r[iDate]||'').trim()))].join(', ');
+      throw new Error(`No data for ${fmtDateLabel(dateVal)}. Dates found in sheet: ${samples || 'none'}`);
+    }
+
+    // 3. Parse projects
+    const projects = matched.map(r => ({
+      name:   (r[iProj]  || 'Unknown').trim(),
+      roas:   parseFloat(r[iRoas]  || 0),
+      cpmT:   parseFloat(r[iCpmT]  || 0),
+      cpm30:  parseFloat(r[iCpm30] || 0),
+      convT:  parseFloat(r[iConvT] || 0),
+      conv30: parseFloat(r[iConv30]|| 0),
+      spent:  parseFloat(r[iSpent] || 0),
+      budget: parseFloat(r[iBudget]|| 0),
+    })).map(p => ({
+      ...p,
+      total: totalScore(p),
+      perf:  perf(totalScore(p)),
+    }));
+
+    const totalBudget = projects.reduce((s,p)=>s+p.budget,0);
+    const excel  = projects.filter(p=>p.perf==='Excellence');
+    const watch  = projects.filter(p=>p.perf==='Watchlist');
+    const crit   = projects.filter(p=>p.perf==='Critical');
+
+    setContent(`
+      <div class="loading-row">
+        <div class="pulse-dots"><span></span><span></span><span></span></div>
+        Analyzing ${projects.length} project(s) with Claude AI…
+      </div>`);
+
+    // 4. Call Claude
+    const insights = await callClaude(projects, excel, watch, crit, totalBudget, fmtDateLabel(dateVal));
+
+    // 5. Render
+    renderInsights(insights, excel, watch, crit, fmtDateLabel(dateVal));
+
+  } catch(err) {
+    document.getElementById('footerErr').textContent = err.message;
+    setContent(`<div class="err-card">⚠ ${err.message}</div>`);
+  }
+
+  document.getElementById('runBtn').disabled = false;
+}
+
+// ── CLAUDE API ──
+async function callClaude(projects, excel, watch, crit, totalBudget, dateLabel) {
+  const summary = projects.map(p => ({
+    name: p.name,
+    roas: p.roas, roas_score: roasScore(p.roas),
+    cpm_today: p.cpmT, cpm_30d: p.cpm30, cpm_score: cpmScore(p.cpmT, p.cpm30),
+    conv_today: p.convT, conv_30d: p.conv30, conv_score: convScore(p.convT, p.conv30),
+    ads_spent: p.spent, daily_budget: p.budget, ads_score: adsScore(p.spent, p.budget),
+    total_score: p.total, performance: p.perf,
+  }));
+
+  const prompt = `You are a senior performance marketing analyst. Date: ${dateLabel}.
+
+SCORING: ROAS ≥4=3pts/2-3.99=2pts/<2=1pt | CPM today≤30d avg=2pts else 1pt | Conv today≥30d avg=2pts else 1pt | Ads spent≤budget=2pts else 1pt. Total 8-9=Excellence, 6-7=Watchlist, 4-5=Critical.
+
+DATA: ${JSON.stringify(summary)}
+Excellence: ${excel.map(p=>p.name).join(', ')||'None'}
+Watchlist: ${watch.map(p=>p.name).join(', ')||'None'}
+Critical: ${crit.map(p=>p.name).join(', ')||'None'}
+Total daily budget: ${totalBudget}
+
+Reply ONLY with valid JSON, no markdown, no backticks:
+{
+  "summary": { "headline": "one sharp sentence on overall portfolio health", "body": "2-3 sentences on key patterns and biggest opportunity today" },
+  "excellence": { "projects": [], "insight": "2-3 sentences: what is working, one action to scale or protect results" },
+  "watchlist": { "projects": [], "insight": "2-3 sentences: weakest metric holding them back, one concrete fix to reach Excellence" },
+  "critical": { "projects": [], "insight": "2-3 sentences: root cause (ROAS/CPM/conversion/budget?), immediate action (pause, cut budget X%, refresh creatives, narrow targeting)" }
+}`;
+
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 900,
+      messages: [{ role: "user", content: prompt }],
+    }),
+  });
+
+  const data = await res.json();
+  if (data.error) throw new Error("Claude API: " + data.error.message);
+  const text  = data.content.map(b => b.text||'').join('');
+  const clean = text.replace(/```json|```/g,'').trim();
+  return JSON.parse(clean);
+}
+
+// ── RENDER ──
+function renderInsights(ins, excel, watch, crit, dateLabel) {
+  const now = new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('footerTs').textContent = `Generated ${now} · ${dateLabel} · Powered by Claude`;
+
+  const cards = [];
+
+  // Summary card
+  cards.push(`
+    <div class="icard c-summary">
+      <div class="card-eyebrow">
+        <div class="icon-pill">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+            <circle cx="8" cy="8" r="6" stroke="#1E40AF" stroke-width="1.5"/>
+            <line x1="8" y1="5.5" x2="8" y2="9" stroke="#1E40AF" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="8" cy="11" r="0.9" fill="#1E40AF"/>
+          </svg>
+        </div>
+        <span class="card-label">Overall Summary</span>
+      </div>
+      <div class="card-divider"></div>
+      <div class="card-headline">${ins.summary.headline}</div>
+      <div class="card-body">${ins.summary.body}</div>
+    </div>`);
+
+  // Excellence
+  if (ins.excellence?.projects?.length) {
+    cards.push(`
+      <div class="icard c-excel">
+        <div class="card-eyebrow">
+          <div class="icon-pill">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+              <path d="M8 2l1.6 3.3 3.7.5-2.65 2.6.62 3.65L8 10.3l-3.27 1.75.62-3.65L2.7 5.8l3.7-.5z" stroke="#166534" stroke-width="1.2"/>
+            </svg>
+          </div>
+          <span class="card-label">Excellence</span>
+        </div>
+        <div class="tag-row">${ins.excellence.projects.map(n=>`<span class="tag tag-g">${n}</span>`).join('')}</div>
+        <div class="card-divider"></div>
+        <div class="card-body">${ins.excellence.insight}</div>
+      </div>`);
+  }
+
+  // Watchlist
+  if (ins.watchlist?.projects?.length) {
+    cards.push(`
+      <div class="icard c-watch">
+        <div class="card-eyebrow">
+          <div class="icon-pill">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+              <circle cx="8" cy="8" r="6" stroke="#92400E" stroke-width="1.5"/>
+              <line x1="8" y1="5" x2="8" y2="9.5" stroke="#92400E" stroke-width="1.5" stroke-linecap="round"/>
+              <circle cx="8" cy="11.2" r="0.9" fill="#92400E"/>
+            </svg>
+          </div>
+          <span class="card-label">Watchlist</span>
+        </div>
+        <div class="tag-row">${ins.watchlist.projects.map(n=>`<span class="tag tag-y">${n}</span>`).join('')}</div>
+        <div class="card-divider"></div>
+        <div class="card-body">${ins.watchlist.insight}</div>
+      </div>`);
+  }
+
+  // Critical
+  if (ins.critical?.projects?.length) {
+    cards.push(`
+      <div class="icard c-crit">
+        <div class="card-eyebrow">
+          <div class="icon-pill">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+              <path d="M8 2.5L13.5 12.5H2.5z" stroke="#991B1B" stroke-width="1.3"/>
+              <line x1="8" y1="7" x2="8" y2="10" stroke="#991B1B" stroke-width="1.3" stroke-linecap="round"/>
+              <circle cx="8" cy="11.5" r="0.8" fill="#991B1B"/>
+            </svg>
+          </div>
+          <span class="card-label">Critical — Act Now</span>
+        </div>
+        <div class="tag-row">${ins.critical.projects.map(n=>`<span class="tag tag-r">${n}</span>`).join('')}</div>
+        <div class="card-divider"></div>
+        <div class="card-body">${ins.critical.insight}</div>
+      </div>`);
+  }
+
+  // Pad to 3 columns so grid is always filled
+  while (cards.length < 3) cards.push('<div></div>');
+
+  setContent(`<div class="cards">${cards.slice(0,3).join('')}</div>`);
+}
+
+// ── HELPERS ──
+function setContent(html) {
+  document.getElementById('content').innerHTML = html;
+}
+
+function normalizeDate(str) {
+  if (!str) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  // M/D/YYYY or MM/DD/YYYY
+  const m1 = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m1) return `${m1[3]}-${m1[1].padStart(2,'0')}-${m1[2].padStart(2,'0')}`;
+  // D/M/YYYY fallback
+  const m2 = str.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
+  if (m2) return `${m2[3]}-${m2[2].padStart(2,'0')}-${m2[1].padStart(2,'0')}`;
+  // Try native parse
+  const d = new Date(str);
+  if (!isNaN(d)) return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  return str;
+}
+
+function fmtDateLabel(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+}
+</script>
+</body>
+</html>
